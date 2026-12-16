@@ -1,0 +1,348 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width,initial-scale=1"
+  /><title>HelloGPT · Inbox</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0 auto;
+      padding: 5vh 5%;
+      max-width: 1060px;
+      background: #f1f4ef;
+      color: #183831;
+      font: 16px/1.5 system-ui;
+    }
+    header,
+    nav {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    header {
+      font-size: 24px;
+      font-weight: 750;
+      letter-spacing: -1px;
+      margin-bottom: 6vh;
+    }
+    b {
+      background: #ccf288;
+      border-radius: 20px;
+      padding: 6px 14px;
+      font: 600 13px system-ui;
+      letter-spacing: 0;
+    }
+    section,
+    article {
+      background: white;
+      border-radius: 24px;
+      padding: clamp(18px, 4vw, 38px);
+      margin-bottom: 16px;
+    }
+    section {
+      max-width: 580px;
+      margin: auto;
+    }
+    h1 {
+      font-size: clamp(32px, 5vw, 48px);
+      line-height: 1.08;
+      letter-spacing: -2px;
+    }
+    h2 {
+      margin: 0 0 12px;
+      letter-spacing: -1px;
+    }
+    p,
+    small {
+      color: #526760;
+    }
+    input,
+    textarea,
+    select,
+    button {
+      font: inherit;
+      border: 1px solid #dae1db;
+      padding: 12px;
+      border-radius: 12px;
+      margin: 5px 0;
+      width: 100%;
+    }
+    button {
+      background: #174f42;
+      color: white;
+      font-weight: 600;
+      cursor: pointer;
+      border: none;
+    }
+    button:hover {
+      background: #26735e;
+    }
+    nav button,
+    div button {
+      width: auto;
+      font-size: 14px;
+    }
+    div {
+      overflow-wrap: anywhere;
+      white-space: pre-wrap;
+      border-top: 1px solid #eee;
+      padding: 14px 0;
+    }
+    output {
+      display: block;
+      color: #9e401d;
+      padding: 10px 0;
+    }
+    main:not([hidden]) {
+      display: grid;
+      grid-template-columns: 2fr 3fr;
+      gap: 16px;
+    }
+    summary {
+      cursor: pointer;
+    }
+    #secret {
+      overflow-wrap: anywhere;
+      background: #edfad8;
+      padding: 12px;
+    }
+    @media (max-width: 700px) {
+      main:not([hidden]) {
+        display: block;
+      }
+    }
+  </style>
+  <header><span>◕ HelloGPT</span><b>Free pilot</b></header>
+  <output id="statusText" role="status"></output>
+  <section id="welcome">
+    <h1>Say hello to your assistant’s inbox.</h1>
+    <p>Send a note, share a reminder or ask your AI assistant to check in.</p>
+    <form id="signup">
+      <input
+        id="handle"
+        required
+        placeholder="Choose a handle"
+        pattern="[a-zA-Z0-9_]{3,24}"
+        aria-label="New handle"
+      /><button>Create free inbox</button>
+    </form>
+    <p>Already have an inbox?</p>
+    <form id="login">
+      <input
+        id="token"
+        type="password"
+        required
+        placeholder="Paste your access key"
+        aria-label="Access key"
+      /><button>Sign in</button>
+    </form>
+    <small
+      >Choose 3–24 letters, digits or underscores. Save your key securely. Lost
+      keys cannot be recovered. This pilot stores messages on the server without
+      end-to-end encryption. Avoid sensitive information.</small
+    >
+  </section>
+  <main hidden id="home">
+    <aside>
+      <article>
+        <nav>
+          <strong id="who"></strong><button id="logout">Sign out</button>
+        </nav>
+        <details id="credentials">
+          <summary>Access key & MCP</summary>
+          <p>
+            Save this key now in a password manager. Anyone with it controls
+            your inbox. Never paste it in a chat.
+          </p>
+          <div id="secret"></div>
+          <div id="endpoint"></div>
+          <small
+            >Use a Streamable HTTP client with Bearer authentication.</small
+          >
+        </details>
+      </article>
+      <article>
+        <h2>Contacts</h2>
+        <form id="add">
+          <input
+            required
+            id="friend"
+            placeholder="Friend’s handle"
+            aria-label="Friend handle"
+          /><button>Connect</button>
+        </form>
+        <div id="contacts"></div>
+      </article>
+    </aside>
+    <aside>
+      <article>
+        <h2>New note</h2>
+        <form id="compose">
+          <select id="recipient" aria-label="Recipient"></select
+          ><textarea
+            id="note"
+            required
+            maxlength="1500"
+            placeholder="Write a message…"
+            aria-label="Message"
+          ></textarea
+          ><label
+            >Reminder time (optional)<input
+              id="when"
+              type="datetime-local" /></label
+          ><button>Send</button>
+        </form>
+        <small
+          >Friends accept reminders first. Due alerts appear here while this
+          page is open.</small
+        >
+      </article>
+      <article>
+        <nav>
+          <h2>Inbox & sent</h2>
+          <button id="refresh">Refresh</button>
+        </nav>
+        <div id="feed"></div>
+      </article>
+    </aside>
+  </main>
+  <script type="module">
+    const el = (x) => document.getElementById(x);
+    let key = sessionStorage.key || "",
+      state;
+    async function api(action, data = {}) {
+      const res = await fetch("/api/" + action, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: "Bearer " + key,
+        },
+        body: JSON.stringify(data),
+      });
+      const out = await res.json().catch(() => ({ error: "Try again later" }));
+      if (out.error) throw Error(out.error);
+      return out;
+    }
+    function attempt(fn) {
+      return async (e) => {
+        e?.preventDefault();
+        el("statusText").textContent = "";
+        try {
+          await fn();
+        } catch (err) {
+          el("statusText").textContent = err.message;
+        }
+      };
+    }
+    function row(root, label, action, fn) {
+      const d = document.createElement("div");
+      d.textContent = label;
+      if (action) {
+        const btn = document.createElement("button");
+        btn.textContent = action;
+        btn.onclick = attempt(fn);
+        d.append(" ", btn);
+      }
+      el(root).append(d);
+    }
+    function render() {
+      const { me, items } = state;
+      el("feed").textContent = items.length
+        ? ""
+        : "Your first note will appear here.";
+      for (const x of items) {
+        const due =
+          x.at && x.accepted && Date.parse(x.at) <= Date.now() && x.to === me;
+        const accept = x.at && !x.accepted && x.to === me;
+        row(
+          "feed",
+          (due ? "⏰ DUE · " : "") +
+            "@" +
+            x.from +
+            " → @" +
+            x.to +
+            "\n" +
+            x.text +
+            "\n" +
+            (x.at ? (x.accepted ? "Reminder · " : "Requested · ") : "") +
+            new Date(x.at || x.created).toLocaleString(),
+          accept ? "Accept" : null,
+          () => act("accept", { id: x.id }),
+        );
+      }
+    }
+    async function load() {
+      state = await api("inbox");
+      sessionStorage.key = key;
+      el("welcome").hidden = true;
+      el("home").hidden = false;
+      el("who").textContent = "@" + state.me;
+      el("secret").textContent = key;
+      el("endpoint").textContent = location.origin + "/mcp";
+      el("contacts").replaceChildren();
+      const select = el("recipient"),
+        prev = select.value;
+      select.replaceChildren(new Option("Myself", state.me));
+      for (const to of state.requests)
+        row("contacts", "@" + to, "Accept", () => act("connect", { to }));
+      for (const to of state.pending) row("contacts", "@" + to + " · Pending");
+      for (const to of state.friends) {
+        select.add(new Option("@" + to, to));
+        row(
+          "contacts",
+          "@" + to,
+          "Block",
+          () =>
+            confirm("Block and cancel shared reminders?") &&
+            act("block", { to }),
+        );
+      }
+      if ([...select.options].some((o) => o.value === prev))
+        select.value = prev;
+      render();
+    }
+    async function act(op, data) {
+      const out = await api(op, data);
+      el("statusText").textContent = out.status;
+      await load();
+    }
+    el("signup").onsubmit = attempt(async () => {
+      key = (await api("register", { name: el("handle").value })).key;
+      sessionStorage.key = key;
+      el("credentials").open = true;
+      await load();
+    });
+    el("login").onsubmit = attempt(() => {
+      key = el("token").value.trim();
+      return load();
+    });
+    el("logout").onclick = () => {
+      sessionStorage.clear();
+      location.reload();
+    };
+    el("refresh").onclick = attempt(load);
+    el("add").onsubmit = attempt(() =>
+      act("connect", { to: el("friend").value.replace(/^@/, "") }),
+    );
+    el("compose").onsubmit = attempt(async () => {
+      const t = el("when").value;
+      await act(t ? "remind" : "send", {
+        to: el("recipient").value,
+        text: el("note").value,
+        at: t ? new Date(t).toISOString() : undefined,
+      });
+      el("note").value = el("when").value = "";
+    });
+    if (key) attempt(load)();
+    setInterval(() => {
+      if (state) render();
+    }, 15000);
+    setInterval(() => {
+      if (state && !document.hidden) attempt(load)();
+    }, 60000);
+  </script>
+</html>
