@@ -185,10 +185,51 @@ app.get("/", (_, res) =>
     .send(fs.readFileSync(new URL("./index.html", import.meta.url))),
 );
 app.post(
-  "/api/register",
+  ["/api/register", "/web/register"],
   rateLimit({ windowMs: 3600000, limit: 6 }),
   (req, res, next) => next(),
 );
+// Browser sessions are scoped to this host. API and MCP clients still use bearer auth.
+app.post("/web/:op", async (req, res) => {
+  if (req.get("X-HelloGPT") !== "web" || !req.is("application/json"))
+    return res.sendStatus(403);
+  const op = req.params.op;
+  const current = req.headers.cookie?.match(
+    /(?:^|; *)hello_session=([a-zA-Z0-9_-]{43})(?:;|$)/,
+  )?.[1];
+  const options = {
+    httpOnly: true,
+    secure:
+      !!process.env.VERCEL ||
+      req.secure ||
+      req.get("x-forwarded-proto") === "https",
+    sameSite: "lax",
+    path: "/",
+  };
+  if (op === "forget") {
+    res.clearCookie("hello_session", options);
+    return res.json({ ok: true });
+  }
+  if (current && ["register", "restore"].includes(op))
+    return res
+      .status(409)
+      .json({ error: "An inbox is already open. Refresh this page." });
+  const key = op === "restore" ? req.key : current;
+  if (!key && op !== "register")
+    return res.status(401).json({ error: "Open your inbox first." });
+  const out = await run(key, op === "restore" ? "inbox" : op, req.body);
+  if (out.error) {
+    if (out.error === "Invalid key" && current)
+      res.clearCookie("hello_session", options);
+    return res.status(out.error === "Invalid key" ? 401 : 400).json(out);
+  }
+  if (["register", "restore", "inbox"].includes(op))
+    res.cookie("hello_session", out.key || key, {
+      ...options,
+      maxAge: 31536000000,
+    });
+  return res.json(op === "register" ? { me: out.name } : out);
+});
 app.post("/api/:op", async (req, res) => {
   const out = await run(req.key, req.params.op, req.body);
   res.status(out.error ? 400 : 200).json(out);
@@ -216,10 +257,8 @@ app.post("/mcp", async (req, res) => {
 });
 app.use((err, req, res, next) => {
   if (!res.headersSent)
-    res
-      .status(503)
-      .json({
-        error:
-          "Storage unavailable or concurrent update. Refresh before retrying.",
-      });
+    res.status(503).json({
+      error:
+        "Storage unavailable or concurrent update. Refresh before retrying.",
+    });
 });

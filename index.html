@@ -3,346 +3,681 @@
   <meta charset="utf-8" /><meta
     name="viewport"
     content="width=device-width,initial-scale=1"
-  /><title>HelloGPT · Inbox</title>
+  />
+  <title>HelloGPT · Messages & reminders</title>
   <style>
     * {
       box-sizing: border-box;
     }
     body {
-      margin: 0 auto;
-      padding: 5vh 5%;
-      max-width: 1060px;
-      background: #f1f4ef;
-      color: #183831;
-      font: 16px/1.5 system-ui;
+      margin: 0;
+      background: #f5f6fb;
+      color: #18204a;
+      font:
+        16px/1.5 system-ui,
+        sans-serif;
     }
     header,
-    nav {
+    main {
+      width: min(1050px, 92%);
+      margin: auto;
+    }
+    header,
+    .line {
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 10px;
+      flex-wrap: wrap;
     }
     header {
-      font-size: 24px;
-      font-weight: 750;
-      letter-spacing: -1px;
-      margin-bottom: 6vh;
+      padding: 25px 0 32px;
     }
-    b {
-      background: #ccf288;
-      border-radius: 20px;
-      padding: 6px 14px;
-      font: 600 13px system-ui;
-      letter-spacing: 0;
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      font-size: 24px;
+      letter-spacing: -1.2px;
+      font-weight: 800;
+    }
+    .logo {
+      background: #4845ed;
+      color: white;
+      border-radius: 15px 15px 15px 3px;
+      width: 37px;
+      height: 34px;
+      text-align: center;
+      font-size: 20px;
+      line-height: 25px;
+      letter-spacing: 2px;
+    }
+    button,
+    input,
+    textarea,
+    select {
+      font: inherit;
+      border-radius: 14px;
+      padding: 13px 16px;
+      max-width: 100%;
+    }
+    button {
+      border: none;
+      cursor: pointer;
+      font-weight: 650;
+      background: #4945eb;
+      color: white;
+    }
+    button:hover {
+      filter: brightness(0.92);
+    }
+    button:disabled {
+      opacity: 0.6;
+    }
+    input,
+    textarea,
+    select {
+      border: 1px solid #d8dbee;
+      background: white;
+      width: 100%;
+      color: inherit;
+      margin: 6px 0 13px;
+      min-width: 0;
+    }
+    label {
+      font-size: 14px;
+      font-weight: 650;
+    }
+    input:focus,
+    textarea:focus {
+      outline: 2px solid #4945eb;
+    }
+    small,
+    p {
+      color: #596280;
+    }
+    small {
+      display: block;
+      font-size: 13px;
+    }
+    h1,
+    h2,
+    p {
+      margin: 0 0 16px;
+    }
+    h1 {
+      font-size: clamp(36px, 5vw, 60px);
+      line-height: 1.04;
+      letter-spacing: -0.055em;
+    }
+    h2 {
+      font-size: 21px;
+      letter-spacing: -0.6px;
     }
     section,
     article {
       background: white;
-      border-radius: 24px;
-      padding: clamp(18px, 4vw, 38px);
-      margin-bottom: 16px;
+      border-radius: 26px;
+      box-shadow: 0 9px 40px #23295808;
     }
-    section {
-      max-width: 580px;
-      margin: auto;
-    }
-    h1 {
-      font-size: clamp(32px, 5vw, 48px);
-      line-height: 1.08;
-      letter-spacing: -2px;
-    }
-    h2 {
-      margin: 0 0 12px;
-      letter-spacing: -1px;
-    }
-    p,
-    small {
-      color: #526760;
-    }
-    input,
-    textarea,
-    select,
-    button {
-      font: inherit;
-      border: 1px solid #dae1db;
-      padding: 12px;
-      border-radius: 12px;
-      margin: 5px 0;
-      width: 100%;
-    }
-    button {
-      background: #174f42;
-      color: white;
-      font-weight: 600;
-      cursor: pointer;
-      border: none;
-    }
-    button:hover {
-      background: #26735e;
-    }
-    nav button,
-    div button {
-      width: auto;
-      font-size: 14px;
-    }
-    div {
-      overflow-wrap: anywhere;
-      white-space: pre-wrap;
-      border-top: 1px solid #eee;
-      padding: 14px 0;
-    }
-    output {
-      display: block;
-      color: #9e401d;
-      padding: 10px 0;
-    }
-    main:not([hidden]) {
+    section:not([hidden]) {
       display: grid;
-      grid-template-columns: 2fr 3fr;
-      gap: 16px;
+      grid-template-columns: 1fr 1fr;
+      overflow: hidden;
+      margin: 4vh auto;
+    }
+    #hero {
+      background: #e1e6ff;
+      padding: 10% 10% 0;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+    #hero p {
+      font-size: 18px;
+      color: #414978;
+    }
+    svg {
+      width: 100%;
+      max-height: 252px;
+      display: block;
+    }
+    #start {
+      padding: 12% 10%;
+      align-self: center;
+    }
+    #start h2 {
+      font-size: 30px;
+      letter-spacing: -1.3px;
+    }
+    form > button {
+      width: 100%;
+      margin-bottom: 12px;
+    }
+    .quiet,
+    summary {
+      color: #4945df;
+      cursor: pointer;
+      font-weight: 600;
+      background: transparent;
+      font-size: 14px;
+      padding: 7px 0;
+    }
+    .soft {
+      background: #eeedff;
+      color: #3832b3;
+      font-size: 14px;
+      padding: 8px 12px;
+    }
+    #desk:not([hidden]) {
+      display: grid;
+      grid-template-columns: minmax(0, 4fr) minmax(0, 6fr);
+      gap: 20px;
+    }
+    article {
+      padding: 24px;
+      margin-bottom: 20px;
+      overflow-wrap: anywhere;
+    }
+    aside {
+      min-width: 0;
+    }
+    #feed > div,
+    #contacts > div {
+      border-top: 1px solid #ececf5;
+      padding: 15px 0;
+      white-space: pre-wrap;
+    }
+    #feed > div:last-child {
+      padding-bottom: 0;
+    }
+    strong {
+      font-size: 15px;
+    }
+    #feed p {
+      margin: 6px 0;
+      color: #18204a;
+    }
+    #notice:not(:empty) {
+      padding: 14px 22px;
+      background: #18204a;
+      color: white;
+      position: fixed;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      border-radius: 16px;
+      z-index: 4;
+      width: max-content;
+      max-width: 92vw;
     }
     summary {
-      cursor: pointer;
+      margin: 12px 0;
     }
-    #secret {
+    footer {
+      text-align: center;
+      padding: 14px 0 60px;
+    }
+    #me {
       overflow-wrap: anywhere;
-      background: #edfad8;
-      padding: 12px;
     }
-    @media (max-width: 700px) {
-      main:not([hidden]) {
+    .due {
+      color: #af4415;
+      font-weight: bold;
+    }
+    @media (max-width: 720px) {
+      section:not([hidden]),
+      #desk:not([hidden]) {
         display: block;
+      }
+      header {
+        padding: 16px 0;
+      }
+      section:not([hidden]) {
+        margin: 0;
+      }
+      #hero {
+        padding: 24px;
+        position: relative;
+      }
+      #hero p {
+        margin: 0;
+        font-size: 15px;
+        max-width: 64%;
+      }
+      svg {
+        position: absolute;
+        width: 34%;
+        right: 2%;
+        bottom: 8%;
+      }
+      #start,
+      article {
+        padding: 22px;
+      }
+      #start h2 {
+        font-size: 25px;
+      }
+      h1 {
+        font-size: 33px;
+        max-width: 70%;
+      }
+      #desk aside:first-child {
+        display: contents;
+      }
+      #friends {
+        margin-bottom: 14px;
       }
     }
   </style>
-  <header><span>◕ HelloGPT</span><b>Free pilot</b></header>
-  <output id="statusText" role="status"></output>
-  <section id="welcome">
-    <h1>Say hello to your assistant’s inbox.</h1>
-    <p>Send a note, share a reminder or ask your AI assistant to check in.</p>
-    <form id="signup">
-      <input
-        id="handle"
-        required
-        placeholder="Choose a handle"
-        pattern="[a-zA-Z0-9_]{3,24}"
-        aria-label="New handle"
-      /><button>Create free inbox</button>
-    </form>
-    <p>Already have an inbox?</p>
-    <form id="login">
-      <input
-        id="token"
-        type="password"
-        required
-        placeholder="Paste your access key"
-        aria-label="Access key"
-      /><button>Sign in</button>
-    </form>
-    <small
-      >Choose 3–24 letters, digits or underscores. Save your key securely. Lost
-      keys cannot be recovered. This pilot stores messages on the server without
-      end-to-end encryption. Avoid sensitive information.</small
-    >
-  </section>
-  <main hidden id="home">
-    <aside>
-      <article>
-        <nav>
-          <strong id="who"></strong><button id="logout">Sign out</button>
-        </nav>
-        <details id="credentials">
-          <summary>Access key & MCP</summary>
-          <p>
-            Save this key now in a password manager. Anyone with it controls
-            your inbox. Never paste it in a chat.
-          </p>
-          <div id="secret"></div>
-          <div id="endpoint"></div>
-          <small
-            >Use a Streamable HTTP client with Bearer authentication.</small
-          >
-        </details>
-      </article>
-      <article>
-        <h2>Contacts</h2>
-        <form id="add">
-          <input
+  <header>
+    <span class="brand"
+      ><span class="logo" aria-hidden="true">••</span>HelloGPT</span
+    ><span id="me">Free to use</span>
+  </header>
+  <main>
+    <output id="notice" role="status"></output>
+    <section id="landing" hidden>
+      <div id="hero">
+        <div>
+          <h1>Say hello.<br />Stay in touch.</h1>
+          <p>Send a message to a friend or set a reminder for later.</p>
+        </div>
+        <svg viewBox="0 0 400 248" aria-hidden="true">
+          <g transform="rotate(-9 155 126)">
+            <path
+              fill="#5048ed"
+              d="M22 112a119 85 0 1 1 73 79l-54 18 14-38Q22 149 22 112"
+            />
+            <g fill="#fff">
+              <ellipse cx="108" cy="100" rx="8" ry="15" />
+              <ellipse cx="170" cy="100" rx="8" ry="15" />
+            </g>
+            <path
+              d="M119 130q20 26 42 0"
+              fill="none"
+              stroke="white"
+              stroke-width="7"
+              stroke-linecap="round"
+            />
+          </g>
+          <g transform="rotate(9 282 166)">
+            <path
+              fill="#ffbd62"
+              d="M180 160a98 70 0 1 1 172 47l15 31-48-14Q190 253 180 160"
+            />
+            <path
+              d="M242 152q10-18 20 0m34 0q10-18 20 0m-53 21q16 19 33 0"
+              stroke="#18204a"
+              stroke-width="6"
+              fill="none"
+              stroke-linecap="round"
+            />
+          </g>
+          <path
+            fill="#4945eb"
+            d="M310 8q4 29 29 30-25 4-29 30-5-25-29-30 25-4 29-30"
+          />
+          <circle cx="356" cy="67" r="7" fill="#ff9657" />
+        </svg>
+      </div>
+      <div id="start">
+        <h2>Choose a username</h2>
+        <p id="intro">Friends will use this name to find you.</p>
+        <form id="join">
+          <label for="name">Username</label
+          ><input
+            id="name"
+            placeholder="e.g. riya_24"
             required
-            id="friend"
-            placeholder="Friend’s handle"
-            aria-label="Friend handle"
-          /><button>Connect</button>
-        </form>
-        <div id="contacts"></div>
-      </article>
-    </aside>
-    <aside>
-      <article>
-        <h2>New note</h2>
-        <form id="compose">
-          <select id="recipient" aria-label="Recipient"></select
-          ><textarea
-            id="note"
-            required
-            maxlength="1500"
-            placeholder="Write a message…"
-            aria-label="Message"
-          ></textarea
-          ><label
-            >Reminder time (optional)<input
-              id="when"
-              type="datetime-local" /></label
-          ><button>Send</button>
+            maxlength="25"
+            autocomplete="off"
+            autocapitalize="none"
+            spellcheck="false"
+          /><button>Create my inbox →</button>
         </form>
         <small
-          >Friends accept reminders first. Due alerts appear here while this
-          page is open.</small
+          >This browser remembers you. Clearing cookies or changing devices
+          means losing access. Use a private device.</small
         >
-      </article>
-      <article>
-        <nav>
-          <h2>Inbox & sent</h2>
-          <button id="refresh">Refresh</button>
-        </nav>
-        <div id="feed"></div>
-      </article>
-    </aside>
+        <details>
+          <summary>Already have an older inbox?</summary>
+          <form id="restore">
+            <input
+              type="password"
+              id="old"
+              placeholder="Original access key"
+              aria-label="Original access key"
+              required
+            /><button>Open old inbox</button>
+          </form>
+        </details>
+      </div>
+    </section>
+    <div id="desk" hidden>
+      <aside>
+        <article id="friends">
+          <div class="line">
+            <h2>Friends</h2>
+            <button class="quiet" id="invite">Copy invite link</button>
+          </div>
+          <form id="add">
+            <input
+              id="friend"
+              aria-label="Friend’s username"
+              placeholder="Friend’s username"
+              required
+            /><button class="soft">Add friend</button>
+          </form>
+          <div id="contacts"></div>
+        </article>
+        <article>
+          <h2>Write a note</h2>
+          <form id="compose">
+            <label>To<select id="to"></select></label
+            ><textarea
+              required
+              id="body"
+              rows="3"
+              maxlength="1500"
+              placeholder="Type your message…"
+              aria-label="Message"
+            ></textarea
+            ><label
+              ><input style="width: auto" type="checkbox" id="schedule" /> Set a
+              reminder</label
+            ><input
+              id="time"
+              aria-label="Reminder date and time"
+              type="datetime-local"
+              hidden
+            /><button id="send">Send message</button>
+          </form>
+          <small id="hint"></small>
+        </article>
+      </aside>
+      <aside>
+        <article>
+          <div class="line">
+            <h2>Inbox</h2>
+            <button class="quiet" id="refresh">Refresh ↻</button>
+          </div>
+          <div id="feed"></div>
+        </article>
+        <small
+          >Updates every minute while open. Due reminders appear here. Keep this
+          page open to see them.</small
+        >
+        <details>
+          <summary>Browser settings</summary>
+          <button class="soft" id="forget">
+            Forget this inbox on this device
+          </button>
+        </details>
+      </aside>
+    </div>
+    <footer>
+      <small
+        >Free pilot · Messages are stored on our server. Avoid sensitive
+        information.</small
+      >
+    </footer>
   </main>
   <script type="module">
-    const el = (x) => document.getElementById(x);
-    let key = sessionStorage.key || "",
-      state;
-    async function api(action, data = {}) {
-      const res = await fetch("/api/" + action, {
+    const $ = (id) => document.getElementById(id);
+    let data, timer;
+    const friend = new URLSearchParams(location.search).get("friend");
+    const valid = (x) => /^[a-z0-9_]{3,24}$/i.test(x);
+    const clean = (x) => x.trim().replace(/^@/, "").toLowerCase();
+    if (valid(friend || "")) {
+      $("intro").textContent = "Join to connect with @" + friend + ".";
+      $("friend").value = friend;
+    }
+    function say(s) {
+      clearTimeout(timer);
+      $("notice").textContent = s;
+      timer = setTimeout(() => ($("notice").textContent = ""), 5000);
+    }
+    async function api(op, payload = {}, legacy) {
+      const headers = {
+        "Content-Type": "application/json",
+        "X-HelloGPT": "web",
+      };
+      if (legacy) headers.Authorization = "Bearer " + legacy;
+      const res = await fetch("/web/" + op, {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: "Bearer " + key,
-        },
-        body: JSON.stringify(data),
+        headers,
+        body: JSON.stringify(payload),
       });
-      const out = await res.json().catch(() => ({ error: "Try again later" }));
-      if (out.error) throw Error(out.error);
+      const out = await res
+        .json()
+        .catch(() => ({ error: "Please try again in a minute." }));
+      if (!res.ok)
+        throw Error(
+          {
+            "Handle taken": "That username is taken. Try another one.",
+            Unavailable:
+              "We couldn’t find that friend. Check the name or share your invite link.",
+            "Invalid key": "That older inbox could not be opened.",
+          }[out.error] || out.error,
+        );
       return out;
     }
-    function attempt(fn) {
-      return async (e) => {
-        e?.preventDefault();
-        el("statusText").textContent = "";
+    function bind(id, fn) {
+      const el = $(id);
+      el[el.tagName === "FORM" ? "onsubmit" : "onclick"] = async (e) => {
+        e.preventDefault();
+        const b = el.querySelector("button") || el;
+        if (b.disabled) return;
+        b.disabled = true;
         try {
           await fn();
         } catch (err) {
-          el("statusText").textContent = err.message;
+          say(err.message);
+        } finally {
+          b.disabled = false;
         }
       };
     }
-    function row(root, label, action, fn) {
-      const d = document.createElement("div");
-      d.textContent = label;
-      if (action) {
-        const btn = document.createElement("button");
-        btn.textContent = action;
-        btn.onclick = attempt(fn);
-        d.append(" ", btn);
-      }
-      el(root).append(d);
+    function node(parent, tag, text, cls) {
+      let n = document.createElement(tag);
+      n.textContent = text || "";
+      if (cls) n.className = cls;
+      parent.append(n);
+      return n;
     }
-    function render() {
-      const { me, items } = state;
-      el("feed").textContent = items.length
-        ? ""
-        : "Your first note will appear here.";
-      for (const x of items) {
-        const due =
-          x.at && x.accepted && Date.parse(x.at) <= Date.now() && x.to === me;
-        const accept = x.at && !x.accepted && x.to === me;
-        row(
-          "feed",
-          (due ? "⏰ DUE · " : "") +
-            "@" +
-            x.from +
-            " → @" +
-            x.to +
-            "\n" +
-            x.text +
-            "\n" +
-            (x.at ? (x.accepted ? "Reminder · " : "Requested · ") : "") +
-            new Date(x.at || x.created).toLocaleString(),
-          accept ? "Accept" : null,
-          () => act("accept", { id: x.id }),
+    function button(parent, label, fn) {
+      const b = node(parent, "button", label, "soft");
+      b.onclick = async () => {
+        b.disabled = true;
+        try {
+          await fn();
+        } catch (e) {
+          say(e.message);
+        } finally {
+          b.disabled = false;
+        }
+      };
+    }
+    function recipient(name) {
+      $("to").value = name;
+      $("body").focus();
+    }
+    function feed() {
+      const root = $("feed");
+      root.replaceChildren();
+      if (!data.items.length) {
+        node(root, "h2", "Your inbox is ready");
+        node(
+          root,
+          "p",
+          "Share your invite link with a friend, or send your first reminder to yourself.",
         );
+        return;
+      }
+      for (const x of data.items) {
+        const row = node(root, "div"),
+          line = node(row, "div", "", "line"),
+          mine = x.from === data.me,
+          other = mine ? x.to : x.from;
+        node(
+          line,
+          "strong",
+          other === data.me
+            ? "Note to self"
+            : (mine ? "To @" : "From @") + other,
+        );
+        node(line, "small", new Date(x.created).toLocaleString());
+        node(row, "p", x.text);
+        if (x.at) {
+          const due =
+            x.accepted && Date.parse(x.at) <= Date.now() && x.to === data.me;
+          node(
+            row,
+            "small",
+            (due ? "Due now" : x.accepted ? "Reminder" : "Awaiting approval") +
+              " · " +
+              new Date(x.at).toLocaleString(),
+            due ? "due" : "",
+          );
+          if (!x.accepted && !mine)
+            button(row, "Accept reminder", () => act("accept", { id: x.id }));
+        }
+        if (!mine && data.friends.includes(other))
+          button(row, "Reply", () => recipient(other));
       }
     }
-    async function load() {
-      state = await api("inbox");
-      sessionStorage.key = key;
-      el("welcome").hidden = true;
-      el("home").hidden = false;
-      el("who").textContent = "@" + state.me;
-      el("secret").textContent = key;
-      el("endpoint").textContent = location.origin + "/mcp";
-      el("contacts").replaceChildren();
-      const select = el("recipient"),
-        prev = select.value;
-      select.replaceChildren(new Option("Myself", state.me));
-      for (const to of state.requests)
-        row("contacts", "@" + to, "Accept", () => act("connect", { to }));
-      for (const to of state.pending) row("contacts", "@" + to + " · Pending");
-      for (const to of state.friends) {
-        select.add(new Option("@" + to, to));
-        row(
-          "contacts",
-          "@" + to,
+    function show(d) {
+      data = d;
+      $("desk").hidden = false;
+      $("landing").hidden = true;
+      $("me").textContent = "@" + d.me;
+      const sel = $("to"),
+        prev = sel.value,
+        contacts = $("contacts");
+      contacts.replaceChildren();
+      sel.replaceChildren(new Option("Myself", d.me));
+      for (const name of d.requests) {
+        const r = node(
+          contacts,
+          "div",
+          "@" + name + " wants to connect ",
+          "line",
+        );
+        button(r, "Accept", async () => {
+          await act("connect", { to: name });
+          recipient(name);
+        });
+        button(r, "Block", () => act("block", { to: name }));
+      }
+      for (const name of d.pending)
+        node(contacts, "div", "@" + name + " · Request sent");
+      for (const name of d.friends) {
+        sel.add(new Option("@" + name, name));
+        const r = node(contacts, "div", "@" + name, "line");
+        button(r, "Message", () => recipient(name));
+        button(
+          r,
           "Block",
           () =>
-            confirm("Block and cancel shared reminders?") &&
-            act("block", { to }),
+            confirm(
+              "Block @" + name + " permanently and cancel shared reminders?",
+            ) && act("block", { to: name }),
         );
       }
-      if ([...select.options].some((o) => o.value === prev))
-        select.value = prev;
-      render();
+      if (d.friends.includes(prev)) sel.value = prev;
+      feed();
     }
-    async function act(op, data) {
-      const out = await api(op, data);
-      el("statusText").textContent = out.status;
-      await load();
+    async function refresh() {
+      show(await api("inbox"));
     }
-    el("signup").onsubmit = attempt(async () => {
-      key = (await api("register", { name: el("handle").value })).key;
-      sessionStorage.key = key;
-      el("credentials").open = true;
-      await load();
+    async function act(op, payload) {
+      const out = await api(op, payload);
+      say(out.status);
+      await refresh();
+    }
+    bind("join", async () => {
+      const name = clean($("name").value);
+      if (!valid(name))
+        throw Error("Use 3–24 letters, numbers or underscores.");
+      await api("register", { name });
+      await refresh();
     });
-    el("login").onsubmit = attempt(() => {
-      key = el("token").value.trim();
-      return load();
+    bind("restore", async () => {
+      show(await api("restore", {}, $("old").value.trim()));
+      $("old").value = "";
     });
-    el("logout").onclick = () => {
-      sessionStorage.clear();
-      location.reload();
-    };
-    el("refresh").onclick = attempt(load);
-    el("add").onsubmit = attempt(() =>
-      act("connect", { to: el("friend").value.replace(/^@/, "") }),
-    );
-    el("compose").onsubmit = attempt(async () => {
-      const t = el("when").value;
-      await act(t ? "remind" : "send", {
-        to: el("recipient").value,
-        text: el("note").value,
-        at: t ? new Date(t).toISOString() : undefined,
-      });
-      el("note").value = el("when").value = "";
+    bind("invite", async () => {
+      const link = location.origin + "/?friend=" + data.me;
+      try {
+        await navigator.clipboard.writeText(link);
+        say("Invite copied. Share it with a friend.");
+      } catch {
+        prompt("Copy this invite link", link);
+      }
     });
-    if (key) attempt(load)();
+    bind("add", async () => {
+      const to = clean($("friend").value);
+      if (!valid(to)) throw Error("Enter your friend’s username.");
+      await act("connect", { to });
+      $("friend").value = "";
+      history.replaceState(null, "", "/");
+    });
+    function schedule() {
+      let on = $("schedule").checked;
+      $("time").hidden = !on;
+      $("time").required = on;
+      $("send").textContent = on ? "Send reminder" : "Send message";
+      $("hint").textContent = on
+        ? "Friends must accept reminders. Times use your local time zone."
+        : "";
+    }
+    $("schedule").onchange = schedule;
+    bind("compose", async () => {
+      const text = $("body").value.trim(),
+        to = $("to").value;
+      if (!text) throw Error("Write a message first.");
+      const at = $("schedule").checked
+        ? new Date($("time").value).toISOString()
+        : undefined;
+      const result = await api(at ? "remind" : "send", { to, text, at });
+      $("body").value = "";
+      $("schedule").checked = false;
+      schedule();
+      say(result.status);
+      await refresh();
+    });
+    bind("refresh", refresh);
+    bind("forget", async () => {
+      if (
+        confirm(
+          "You may permanently lose access to this inbox. Forget it on this browser?",
+        )
+      ) {
+        await api("forget");
+        sessionStorage.removeItem("key");
+        location.replace("/");
+      }
+    });
+    try {
+      await refresh();
+    } catch (e) {
+      $("landing").hidden = false;
+      if (sessionStorage.getItem("key"))
+        try {
+          show(await api("restore", {}, sessionStorage.getItem("key")));
+          sessionStorage.removeItem("key");
+        } catch {
+          say("Use the older inbox option to sign in again.");
+        }
+      else if (e.message !== "Open your inbox first.") say(e.message);
+    }
     setInterval(() => {
-      if (state) render();
-    }, 15000);
-    setInterval(() => {
-      if (state && !document.hidden) attempt(load)();
+      if (data && !document.hidden)
+        refresh().catch(() => say("Unable to update. Refresh to try again."));
     }, 60000);
+    setInterval(() => {
+      if (data && data.items.some((i) => i.at)) feed();
+    }, 15000);
   </script>
 </html>

@@ -15,6 +15,25 @@ test("private messaging and reminder consent", async (t) => {
     fs.rmSync(process.env.DATA_FILE, { force: true });
   });
   const url = "http://127.0.0.1:" + s.address().port;
+  const web = (op, cookie = "") =>
+    fetch(url + "/web/" + op, {
+      method: "POST",
+      headers: {
+        "X-HelloGPT": "web",
+        "content-type": "application/json",
+        cookie,
+      },
+      body: JSON.stringify({ name: "sunny" }),
+    });
+  const signup = await web("register");
+  assert.deepEqual(await signup.json(), { me: "sunny" });
+  const cookie = signup.headers.get("set-cookie");
+  assert.match(cookie, /HttpOnly/);
+  assert.equal((await web("inbox")).status, 401);
+  assert.equal(
+    (await (await web("inbox", cookie.split(";")[0])).json()).me,
+    "sunny",
+  );
   const call = async (k, op, data = {}) =>
     (
       await fetch(url + "/api/" + op, {
