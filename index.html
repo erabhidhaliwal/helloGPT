@@ -409,6 +409,22 @@
           page open to see them.</small
         >
         <details>
+          <summary>Connect to ChatGPT</summary>
+          <p>
+            Use this browser. In
+            <a target="_blank" rel="noopener" href="https://chatgpt.com/plugins"
+              >ChatGPT Plugins</a
+            >, choose + and Add custom MCP server if available. Name it HelloGPT
+            and choose OAuth with automatic registration.
+          </p>
+          <button class="soft" id="copyMcp">Copy server URL</button>
+          <p>
+            Approve your username, then try “@HelloGPT check my inbox”. Messages
+            appear when you ask. Your plan must support custom servers.
+          </p>
+          <button class="soft" id="unlink">Disconnect ChatGPT</button>
+        </details>
+        <details>
           <summary>Browser settings</summary>
           <button class="soft" id="forget">
             Forget this inbox on this device
@@ -648,6 +664,19 @@
       await refresh();
     });
     bind("refresh", refresh);
+    bind("copyMcp", async () => {
+      const url = location.origin + "/mcp";
+      try {
+        await navigator.clipboard.writeText(url);
+        say("Server URL copied");
+      } catch {
+        prompt("Server URL", url);
+      }
+    });
+    bind("unlink", async () => {
+      if (confirm("Revoke all ChatGPT connections for this inbox?"))
+        await act("disconnect", {});
+    });
     bind("forget", async () => {
       if (
         confirm(

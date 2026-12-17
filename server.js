@@ -1,3 +1,4 @@
+import { install, identity, unauthorized } from "./oauth.js";
 import express from "express";
 import { rateLimit } from "express-rate-limit";
 import { randomBytes, createHash, randomUUID } from "node:crypto";
@@ -57,7 +58,11 @@ function change(d, key, op, input) {
     users.push({ name, digest: hash(secret) });
     return { name, key: secret };
   }
-  const me = users.find((u) => u.digest === hash(key))?.name;
+  const owner = users.find(
+    (u) => u.digest === hash(typeof key === "string" ? key : key.mcp),
+  );
+  if (typeof op === "function") return op(d, owner);
+  const me = owner?.name || (typeof key === "object" && identity(d, key.mcp));
   requireThat(me, "Invalid key");
   requireThat(Object.hasOwn(actions, op), "Unknown action");
   const { to, text, at, id } = z.object(actions[op][0]).parse(input);
@@ -67,6 +72,7 @@ function change(d, key, op, input) {
     const mine = links.filter(([a]) => a === me).map((x) => x[1]);
     return {
       me,
+      ...(typeof key === "object" && owner ? { legacy: true } : {}),
       friends: mine.filter(mutual),
       requests: links
         .filter(([a, b]) => b === me && !mine.includes(a))
@@ -204,7 +210,7 @@ function run(key, op, input) {
               : e.message,
         };
       }
-      if (op !== "inbox") {
+      if (op !== "inbox" && !result.error) {
         saved = result;
         d.recent = [...(d.recent || []).slice(-99), operationId];
         const data = JSON.stringify(d);
@@ -259,6 +265,7 @@ app.post(
   rateLimit({ windowMs: 3600000, limit: 6 }),
   (req, res, next) => next(),
 );
+install(app, run);
 // Browser sessions are scoped to this host. API and MCP clients still use bearer auth.
 app.post("/web/:op", async (req, res) => {
   if (req.get("X-HelloGPT") !== "web" || !req.is("application/json"))
@@ -305,17 +312,33 @@ app.post("/api/:op", async (req, res) => {
   res.status(out.error ? 400 : 200).json(out);
 });
 app.post("/mcp", async (req, res) => {
-  if (!req.key || (await run(req.key, "inbox", {})).error)
-    return res.sendStatus(401);
+  const auth = { mcp: req.key };
+  const info = req.key && (await run(auth, "inbox", {}));
+  if (!info || info.error) return unauthorized(res);
   const server = new McpServer({ name: "hellogpt", version: "0.1.0" });
   for (const [op, [inputSchema, description]] of Object.entries(actions)) {
-    server.registerTool(op, { description, inputSchema }, async (input) => {
-      const result = await run(req.key, op, input);
-      return {
-        isError: !!result.error,
-        content: [{ type: "text", text: JSON.stringify(result) }],
-      };
-    });
+    if (!["inbox", "send", "remind", "accept"].includes(op) && !info.legacy)
+      continue;
+    server.registerTool(
+      op,
+      {
+        description,
+        inputSchema,
+        annotations: {
+          readOnlyHint: op === "inbox",
+          destructiveHint: false,
+          openWorldHint: op !== "inbox",
+        },
+        _meta: { securitySchemes: [{ type: "oauth2", scopes: ["messages"] }] },
+      },
+      async (input) => {
+        const result = await run(auth, op, input);
+        return {
+          isError: !!result.error,
+          content: [{ type: "text", text: JSON.stringify(result) }],
+        };
+      },
+    );
   }
   const transport = new StreamableHTTPServerTransport({
     sessionIdGenerator: undefined,
