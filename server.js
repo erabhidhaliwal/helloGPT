@@ -5,7 +5,14 @@ import fs from "node:fs";
 import { z } from "zod";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/streamableHttp.js";
-import { get, put } from "@vercel/blob";
+import {
+  get,
+  head,
+  BlobNotFoundError,
+  put,
+  BlobPreconditionFailedError,
+  BlobServiceRateLimited,
+} from "@vercel/blob";
 const app = express(),
   file = process.env.DATA_FILE || "data.json";
 export default app;
@@ -113,46 +120,109 @@ function change(d, key, op, input) {
     id: item.id,
   };
 }
+function reason(err) {
+  if (err.message === "Missing storage version") return "version";
+  if (err instanceof BlobPreconditionFailedError) return "conflict";
+  if (err instanceof BlobServiceRateLimited) return "busy";
+  if (err instanceof SyntaxError) return "format";
+  if (err instanceof TypeError) return "transport";
+  if (/access denied|forbidden|unauthorized|403|401/i.test(err.message))
+    return "access";
+  if (/already exists|etag mismatch/i.test(err.message)) return "conflict";
+  if (/quota|suspended/i.test(err.message)) return "quota";
+  return "unavailable";
+}
+export async function retryStorage(
+  operation,
+  wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
+) {
+  for (let attempt = 0; ; attempt++) {
+    try {
+      return await operation();
+    } catch (err) {
+      const code = reason(err);
+      if (
+        attempt >= 3 ||
+        !["conflict", "busy", "transport", "unavailable"].includes(code) ||
+        err.retryAfter > 5
+      )
+        throw err;
+      await wait(
+        Math.max(
+          (err.retryAfter || 0) * 1000,
+          350 * 2 ** attempt + Math.random() * 300,
+        ),
+      );
+    }
+  }
+}
+// Private GET can return a quoted HTTP validator. The write API expects the opaque tag.
+export function versionOf(tag) {
+  const value = tag?.trim().replace(/^"([^"]+)"$/, "$1");
+  if (!value || value.startsWith("W/") || value === "*")
+    throw new Error("Missing storage version");
+  return value;
+}
 let queue = Promise.resolve();
 function run(key, op, input) {
-  const task = queue.then(async () => {
-    const remote = !!process.env.VERCEL || !!process.env.BLOB_READ_WRITE_TOKEN;
-    const path = "hellogpt-v1.json";
-    const blob = remote
-      ? await get(path, { access: "private", useCache: false })
-      : null;
-    const d = blob
-      ? await new Response(blob.stream).json()
-      : !remote && fs.existsSync(file)
-        ? JSON.parse(fs.readFileSync(file))
-        : { users: [], links: [], blocks: [], items: [] };
-    let result;
-    try {
-      result = change(d, key, op, input);
-    } catch (e) {
-      return {
-        error:
-          e instanceof z.ZodError
-            ? "Check handle, text and date format"
-            : e.message,
-      };
-    }
-    if (op !== "inbox") {
-      const data = JSON.stringify(d);
-      if (remote)
-        await put(path, data, {
-          access: "private",
-          addRandomSuffix: false,
-          allowOverwrite: !!blob,
-          ifMatch: blob?.blob.etag,
-        });
-      else {
-        fs.writeFileSync(file + ".tmp", data, { mode: 0o600 });
-        fs.renameSync(file + ".tmp", file);
+  const operationId = randomUUID();
+  let saved;
+  const task = queue.then(() =>
+    retryStorage(async () => {
+      const remote =
+        !!process.env.VERCEL || !!process.env.BLOB_READ_WRITE_TOKEN;
+      const path = "hellogpt-v1.json";
+      // Capture the authoritative write validator BEFORE reading the uncached body.
+      // A concurrent change after this point invalidates our conditional write.
+      const meta =
+        remote && op !== "inbox"
+          ? await head(path).catch((e) => {
+              if (e instanceof BlobNotFoundError) return null;
+              throw e;
+            })
+          : null;
+      const blob = remote
+        ? await get(path, { access: "private", useCache: false })
+        : null;
+      const d = blob
+        ? await new Response(blob.stream).json()
+        : !remote && fs.existsSync(file)
+          ? JSON.parse(fs.readFileSync(file))
+          : { users: [], links: [], blocks: [], items: [] };
+      if (remote && op !== "inbox" && !!meta !== !!blob)
+        throw new BlobPreconditionFailedError();
+      // Recover an acknowledged write if the response was lost in transit.
+      if (saved && d.recent?.includes(operationId)) return saved;
+      let result;
+      try {
+        result = change(d, key, op, input);
+      } catch (e) {
+        return {
+          error:
+            e instanceof z.ZodError
+              ? "Check handle, text and date format"
+              : e.message,
+        };
       }
-    }
-    return result;
-  });
+      if (op !== "inbox") {
+        saved = result;
+        d.recent = [...(d.recent || []).slice(-99), operationId];
+        const data = JSON.stringify(d);
+        if (remote)
+          await put(path, data, {
+            access: "private",
+            addRandomSuffix: false,
+            allowOverwrite: !!blob,
+            ifMatch: blob ? versionOf(meta.etag) : undefined,
+          });
+        else {
+          fs.writeFileSync(file + ".tmp", data, { mode: 0o600 });
+          fs.renameSync(file + ".tmp", file);
+        }
+      }
+      return result;
+    }),
+  );
   queue = task.catch(() => {});
   return task;
 }
@@ -256,9 +326,20 @@ app.post("/mcp", async (req, res) => {
   await transport.handleRequest(req, res, req.body);
 });
 app.use((err, req, res, next) => {
-  if (!res.headersSent)
-    res.status(503).json({
-      error:
-        "Storage unavailable or concurrent update. Refresh before retrying.",
-    });
+  if (res.headersSent) return next(err);
+  if (err.type === "entity.parse.failed")
+    return res
+      .status(400)
+      .json({ error: "Please check your entry and try again." });
+  const code = reason(err);
+  console.error("HelloGPT request failed", code, err.constructor.name);
+  res.status(503).json({
+    code,
+    error:
+      code === "conflict" || code === "busy"
+        ? "HelloGPT is busy. Please refresh in a few seconds."
+        : "We couldn’t confirm this update. Please refresh to check your inbox. (" +
+          code +
+          ")",
+  });
 });

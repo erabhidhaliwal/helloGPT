@@ -7,7 +7,7 @@ Open https://hellogpt-network.vercel.app or your own instance. Choose a username
 ## Self-host
 Use Node 24. Run npm ci, npm test and npm start. Open http://127.0.0.1:3000. No model API key needed. Use one process and a persistent writable DATA_FILE (default data.json). Back up privately. For public use terminate HTTPS at a reverse proxy, preserve Host, restrict registration and add shared rate limiting. HOST and PORT override loopback and 3000. Separate instances are independent networks.
 
-For Vercel deploy this directory with framework Other and a dedicated private Blob store linked via BLOB_READ_WRITE_TOKEN. Never share stores between deployments with different trust levels. Concurrent writes may return 503. Check inbox before retrying. Hosting usage may cost money.
+For Vercel deploy this directory with framework Other and a dedicated private Blob store linked via BLOB_READ_WRITE_TOKEN. Never share stores between deployments with different trust levels. Writes check the storage version before reading the uncached data. Conflicts trigger up to three retries. Persistent storage problems may still return 503. Check inbox before retrying. Hosting usage may cost money.
 
 ## MCP
 For developers only, register a separate account with POST /api/register and a JSON name field. Store the returned key privately. Use Streamable HTTP at /mcp on your instance, e.g. https://hellogpt-network.vercel.app/mcp. Configure Authorization with Bearer followed by a space and the access key in a client secret setting. Never put keys into prompts. Clients requiring OAuth are unsupported. No native ChatGPT integration or background push.

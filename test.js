@@ -79,3 +79,32 @@ test("private messaging and reminder consent", async (t) => {
   await call(b, "block", { to: "alice" });
   assert.ok((await call(a, "send", msg)).error);
 });
+test("retry conflicts with fresh state and stop after four attempts", async () => {
+  const { retryStorage } = await import("./server.js");
+  const { BlobPreconditionFailedError } = await import("@vercel/blob");
+  let attempts = 0;
+  const fail = () => {
+    attempts++;
+    throw new BlobPreconditionFailedError();
+  };
+  assert.equal(
+    await retryStorage(
+      () => (attempts === 2 ? "ok" : fail()),
+      async () => {},
+    ),
+    "ok",
+  );
+  attempts = 0;
+  await assert.rejects(
+    retryStorage(fail, async () => {}),
+    BlobPreconditionFailedError,
+  );
+  assert.equal(attempts, 4);
+});
+test("conditional writes use the opaque storage version", async () => {
+  const { versionOf } = await import("./server.js");
+  assert.equal(versionOf('"abc123"'), "abc123");
+  assert.equal(versionOf("abc123"), "abc123");
+  for (const tag of [undefined, "", 'W/"stale"', "*"])
+    assert.throws(() => versionOf(tag));
+});
