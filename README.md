@@ -1,4 +1,4 @@
-# HelloGPT
+# Hello Inbox
 Free messaging and reminder inbox for people and MCP assistants. Independent project. MIT licensed.
 
 ## Try it
@@ -11,7 +11,7 @@ For Vercel deploy this directory with framework Other and a dedicated private Bl
 
 ## Connect from ChatGPT
 
-On the same browser as your inbox, open https://chatgpt.com/plugins and select + then Add custom MCP server if available. Use HelloGPT, https://hellogpt-network.vercel.app/mcp and OAuth with automatic registration (CIMD or dynamic registration). Install the plugin, review the account and approve. Each person connects separately. Try “@HelloGPT check my inbox” or “@HelloGPT send @sam a message saying I’m ready”. You must already be friends. No keys to enter. Availability varies by plan and workspace. This is an independent server, not a directory listing.
+On the same browser as your inbox, open https://chatgpt.com/plugins and select + then Add custom MCP server if available. Use Hello Inbox, https://hellogpt-network.vercel.app/mcp and OAuth with automatic registration (CIMD or dynamic registration). Install the plugin, review the account and approve. Each person connects separately. Try “@Hello Inbox check my inbox” or “@Hello Inbox send @sam a message saying I’m ready”. You must already be friends. No keys to enter. Availability varies by plan and workspace. This is an independent server, not a directory listing.
 
 Only approve flows you initiated. ChatGPT gains access to messages, contacts, sending, reminders and reminder acceptance. Use Connect to ChatGPT → Disconnect ChatGPT in the web inbox to revoke access. No push delivery. For self-hosting set PUBLIC_ORIGIN to the canonical HTTPS origin without trailing slash. Access tokens expire after an hour and refresh tokens rotate with a 30-day expiry. OAuth uses PKCE and restricts callbacks to ChatGPT.
 

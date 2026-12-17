@@ -72,7 +72,7 @@ function escape(s) {
 }
 function page(content) {
   return (
-    '<!doctype html><meta name="viewport" content="width=device-width, initial-scale=1"><title>Connect HelloGPT</title><style>body{font:17px/1.55 system-ui;color:#18204a;background:#f5f6fb;margin:10vh auto;max-width:440px;padding:20px}main{background:white;padding:28px;border-radius:24px}b,a{color:#4945eb}button{background:#4945eb;color:white;padding:13px 18px;border:0;border-radius:14px;font:inherit;cursor:pointer}button+button{background:#eeedff;color:#3832b3;margin:8px}</style><main><b>HelloGPT</b>' +
+    '<!doctype html><meta name="viewport" content="width=device-width, initial-scale=1"><title>Connect Hello Inbox</title><style>body{font:17px/1.55 system-ui;color:#18204a;background:#f5f6fb;margin:10vh auto;max-width:440px;padding:20px}main{background:white;padding:28px;border-radius:24px}b,a{color:#4945eb}button{background:#4945eb;color:white;padding:13px 18px;border:0;border-radius:14px;font:inherit;cursor:pointer}button+button{background:#eeedff;color:#3832b3;margin:8px}</style><main><b>Hello Inbox</b>' +
     content +
     "</main>"
   );
@@ -89,7 +89,7 @@ export function install(app, run) {
         authorization_servers: [issuer],
         scopes_supported: [scope],
         bearer_methods_supported: ["header"],
-        resource_name: "HelloGPT",
+        resource_name: "Hello Inbox",
       }),
   );
   app.get("/.well-known/oauth-authorization-server", (_, res) =>
@@ -111,15 +111,13 @@ export function install(app, run) {
     const uris = req.body?.redirect_uris;
     if (!Array.isArray(uris) || uris.length !== 1 || !validCallback(uris[0]))
       return res.status(400).json({ error: "invalid_redirect_uri" });
-    res
-      .status(201)
-      .json({
-        client_id: "hg_" + digest(uris[0]),
-        redirect_uris: uris,
-        token_endpoint_auth_method: "none",
-        grant_types: ["authorization_code", "refresh_token"],
-        response_types: ["code"],
-      });
+    res.status(201).json({
+      client_id: "hg_" + digest(uris[0]),
+      redirect_uris: uris,
+      token_endpoint_auth_method: "none",
+      grant_types: ["authorization_code", "refresh_token"],
+      response_types: ["code"],
+    });
   });
   app.get("/authorize", async (req, res) => {
     res.set("Referrer-Policy", "no-referrer");
@@ -135,14 +133,14 @@ export function install(app, run) {
     if (!user?.me)
       return res.send(
         page(
-          '<h2>Open your inbox first</h2><p>Use the browser where you joined HelloGPT. <a href="/" target="_blank" rel="noopener">Open HelloGPT</a> in another tab and come back here.</p><button onclick="location.reload()">Continue</button>',
+          '<h2>Open your inbox first</h2><p>Use the browser where you joined Hello Inbox. <a href="/" target="_blank" rel="noopener">Open Hello Inbox</a> in another tab and come back here.</p><button onclick="location.reload()">Continue</button>',
         ),
       );
     res.send(
       page(
         "<h2>Connect @" +
           user.me +
-          ' to ChatGPT?</h2><p>ChatGPT can read your contacts, messages and reminders and send messages or reminder requests to existing friends. It can accept reminders. Message content may enter your ChatGPT conversation.</p><p>You can disconnect in HelloGPT at any time. Only approve a connection you started.</p><form method="post" action="/authorize?' +
+          ' to ChatGPT?</h2><p>ChatGPT can read your contacts, messages and reminders and send messages or reminder requests to existing friends. It can accept reminders. Message content may enter your ChatGPT conversation.</p><p>You can disconnect in Hello Inbox at any time. Only approve a connection you started.</p><form method="post" action="/authorize?' +
           escape(new URLSearchParams(req.query).toString()) +
           '"><input type=hidden name=account value="' +
           user.me +

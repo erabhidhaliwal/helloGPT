@@ -1,3 +1,4 @@
+import { installPages } from "./directory.js";
 import { install, identity, unauthorized } from "./oauth.js";
 import express from "express";
 import { rateLimit } from "express-rate-limit";
@@ -265,6 +266,7 @@ app.post(
   rateLimit({ windowMs: 3600000, limit: 6 }),
   (req, res, next) => next(),
 );
+installPages(app);
 install(app, run);
 // Browser sessions are scoped to this host. API and MCP clients still use bearer auth.
 app.post("/web/:op", async (req, res) => {
@@ -315,7 +317,7 @@ app.post("/mcp", async (req, res) => {
   const auth = { mcp: req.key };
   const info = req.key && (await run(auth, "inbox", {}));
   if (!info || info.error) return unauthorized(res);
-  const server = new McpServer({ name: "hellogpt", version: "0.1.0" });
+  const server = new McpServer({ name: "hello-inbox", version: "0.1.0" });
   for (const [op, [inputSchema, description]] of Object.entries(actions)) {
     if (!["inbox", "send", "remind", "accept"].includes(op) && !info.legacy)
       continue;
@@ -355,12 +357,12 @@ app.use((err, req, res, next) => {
       .status(400)
       .json({ error: "Please check your entry and try again." });
   const code = reason(err);
-  console.error("HelloGPT request failed", code, err.constructor.name);
+  console.error("Hello Inbox request failed", code, err.constructor.name);
   res.status(503).json({
     code,
     error:
       code === "conflict" || code === "busy"
-        ? "HelloGPT is busy. Please refresh in a few seconds."
+        ? "Hello Inbox is busy. Please refresh in a few seconds."
         : "We couldn’t confirm this update. Please refresh to check your inbox. (" +
           code +
           ")",
